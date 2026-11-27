@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b3350">
+<title>타임캡슐 다이어리</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💌%3C/text%3E%3C/svg%3E">
+<style>
+:root{--ink:#1f2430;--paper:#fbf7ef;--night:#2b3350;--gold:#c9a24b;--line:rgba(43,51,80,.12)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:Pretendard,"Noto Sans KR","Malgun Gothic",system-ui,sans-serif;line-height:1.5}
+#app{max-width:480px;margin:0 auto;padding:24px 16px 110px;min-height:100dvh}
+#app.center{display:flex;flex-direction:column;justify-content:center;padding-bottom:24px}
+h1{font-size:1.5rem;margin:.2em 0}
+h2{font-size:.9rem;color:rgba(43,51,80,.6);margin:18px 0 8px}
+.muted{color:rgba(43,51,80,.6);font-size:.8rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.04);margin-bottom:12px}
+.btn{appearance:none;border:1px solid rgba(43,51,80,.2);background:#fff;color:var(--night);border-radius:12px;padding:12px 16px;font:inherit;font-weight:700;font-size:.9rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.primary{background:var(--night);color:#fff;border-color:var(--night)}
+.btn.danger{background:#dc2626;color:#fff;border-color:#dc2626}
+.btn.small{padding:8px 12px;font-size:.8rem}
+.btn.block{width:100%}
+.row{display:flex;gap:8px;align-items:center}
+.row.wrap{flex-wrap:wrap}
+.grow{flex:1}
+input[type=text],input[type=password],textarea{width:100%;font:inherit;font-size:1rem;border:1px solid rgba(43,51,80,.2);border-radius:12px;padding:12px;background:#fff;outline:none;color:var(--ink)}
+input:focus,textarea:focus{border-color:var(--night)}
+textarea{min-height:120px;resize:vertical;line-height:1.6;margin-bottom:10px}
+.err{color:#dc2626;font-size:.85rem;margin:6px 0}
+.ok{color:#059669;font-size:.85rem;margin:6px 0}
+.stack>*+*{margin-top:10px}
+/* 슬롯 카드 */
+a.slot,div.slot{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:#fff;border-radius:18px;padding:14px 16px;margin-bottom:10px;text-decoration:none;color:inherit}
+.slot b{font-size:1.1rem}
+.slot .r{text-align:right;font-size:.75rem;font-weight:600}
+.slot .r .ic{font-size:1.5rem;line-height:1.1;display:block}
+.slot.future{border-style:dashed;border-color:rgba(43,51,80,.3);background:rgba(255,255,255,.6);color:rgba(43,51,80,.75)}
+.slot.locked{border-color:rgba(201,162,75,.6);background:rgba(201,162,75,.1)}
+.slot.open{border-color:rgba(16,185,129,.45);background:#ecfdf5}
+.slot.empty .r{color:var(--night)}
+/* 하단 탭 */
+#tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+#tabs div{max-width:480px;margin:0 auto;display:flex}
+#tabs a{flex:1;text-align:center;padding:9px 0;font-size:.72rem;color:var(--night);text-decoration:none}
+#tabs a span{display:block;font-size:1.3rem;line-height:1.2}
+#tabs.hide{display:none}
+/* 달력 */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal a{display:flex;flex-direction:column;align-items:center;border-radius:8px;padding:3px 0;font-size:.75rem;color:inherit;text-decoration:none}
+.cal a:active{background:rgba(43,51,80,.06)}
+.dots{display:flex;gap:2px;margin-top:2px}
+.dots i{width:6px;height:6px;border-radius:50%;background:rgba(43,51,80,.25)}
+.dots i.future{background:rgba(43,51,80,.1)}
+.dots i.locked{background:var(--gold)}
+.dots i.open{background:#10b981}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.75rem;color:rgba(43,51,80,.7);margin:8px 0 16px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+/* 글 */
+.body-text{white-space:pre-wrap;word-break:break-word;font-size:1rem;line-height:1.7;margin:10px 0}
+.media-wrap{position:relative;margin:10px 0}
+.media-wrap img{width:100%;border-radius:16px;display:block}
+.media-wrap audio{width:100%}
+.media-wrap .x{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:99px;padding:4px 10px;font-size:.75rem;cursor:pointer}
+.banner{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(201,162,75,.15);border-radius:14px;padding:10px 12px;font-size:.85rem;margin:10px 0}
+.lockbox{text-align:center}
+.lockbox .big{font-size:3rem}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:rgba(43,51,80,.07);padding:4px;border-radius:12px;margin-bottom:12px}
+.seg button{border:0;background:transparent;padding:9px;border-radius:9px;font:inherit;font-weight:700;font-size:.85rem;color:rgba(43,51,80,.5);cursor:pointer}
+.seg button.on{background:#fff;color:var(--night);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.emoji{border:1px solid var(--line);border-radius:14px;background:#fff;margin:8px 0;overflow:hidden}
+.emoji .cats{display:flex;overflow-x:auto;border-bottom:1px solid var(--line)}
+.emoji .cats button{border:0;background:none;padding:8px 12px;font:inherit;font-size:.78rem;white-space:nowrap;color:rgba(43,51,80,.6);cursor:pointer}
+.emoji .cats button.on{color:var(--night);font-weight:700;border-bottom:2px solid var(--night)}
+.emoji .grid{display:grid;grid-template-columns:repeat(8,1fr);max-height:190px;overflow:auto;padding:6px}
+.emoji .grid button{border:0;background:none;font-size:1.5rem;padding:5px 0;cursor:pointer;border-radius:8px}
+.emoji .grid button:active{background:rgba(43,51,80,.08)}
+.hero{text-align:center;margin-bottom:20px}
+.hero .big{font-size:3.5rem}
+.rec{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important}
+.yrs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.yrs .btn.on{background:var(--night);color:#fff}
+.back{font-size:.85rem;color:rgba(43,51,80,.6);text-decoration:none;display:inline-block;margin-bottom:6px}
+.dashed{border-style:dashed}
+.pw{position:relative}
+.pw input{padding-right:48px}
+.pw .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:1.25rem;padding:6px 8px;cursor:pointer;line-height:1}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="tabs" class="hide"><div>
+  <a href="#/"><span>🏠</span>오늘</a>
+  <a href="#/calendar"><span>🗓️</span>달력</a>
+  <a href="#/settings"><span>⚙️</span>설정</a>
+</div></nav>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   타임캡슐 다이어리 — index.html 하나로 동작 (설치/서버 불필요)
+   데이터는 이 브라우저의 IndexedDB 에 저장된다.
+   ===================================================================== */
+
+const MIN_Y = 2026, MAX_Y = 2028;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const fmt = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- 시계 ("이번 연도" 설정이 이 오프셋을 바꾼다) ---------- */
+let clockDays = parseInt(localStorage.getItem('tc_clock') || '0', 10) || 0;
+const nowDate = () => new Date(Date.now() + clockDays * 864e5);
+const partsOf = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()];
+const todayParts = () => partsOf(nowDate());
+const realParts = () => partsOf(new Date());
+const todayStr = () => fmt(...todayParts());
+
+/* ---------- 날짜 규칙 (서버판과 동일) ---------- */
+const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+const dim = (y, m) => m === 2 ? (isLeap(y) ? 29 : 28) : [4, 6, 9, 11].includes(m) ? 30 : 31;
+const isFree = (y, m, d) => m === 2 && d === 29 && !isLeap(y);          // 윤일 없는 해의 2/29 = 자유 메모
+const validSlot = (y, m, d) => [y, m, d].every(Number.isInteger) && y >= MIN_Y && y <= MAX_Y && m >= 1 && m <= 12 && d >= 1 && (isFree(y, m, d) || d <= dim(y, m));
+const unlockOnOf = (y, m, d) => {                                       // 다음 해 같은 날, 2/29 는 3/1
+  if (isFree(y, m, d)) return null;
+  const ny = y + 1;
+  return (m === 2 && d === 29 && !isLeap(ny)) ? fmt(ny, 3, 1) : fmt(ny, m, d);
+};
+const daysUntil = (y, m, d) => {
+  const [ty, tm, td] = todayParts();
+  return Math.max(0, Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ty, tm - 1, td)) / 864e5));
+};
+const daysUntilStr = s => daysUntil(...s.split('-').map(Number));
+const isFuture = (y, m, d) => fmt(y, m, d) > todayStr();
+const eid = (uid, y, m, d) => `${uid}|${y}-${m}-${d}`;
+
+/* ---------- 비밀번호로 잠시 열어 둔 글 (화면을 나가면 사라진다) ---------- */
+const earlyOpen = new Set();
+
+/** 'open'(날짜가 되어 열림) | 'early'(비밀번호로 잠시 열림) | 'locked' */
+function lockState(e) {
+  if (e.isFree) return 'open';
+  if (todayStr() >= e.unlockOn) return 'open';
+  if (earlyOpen.has(e.id)) return 'early';
+  return 'locked';
+}
+/** 칸 상태: future | empty | locked | open */
+function slotStatus(e, y, m, d) {
+  if (isFuture(y, m, d)) return 'future';       // 아직 오지 않은 날짜는 항상 D-day
+  if (!e) return 'empty';
+  return lockState(e) === 'locked' ? 'locked' : 'open';
+}
+
+/* ---------- IndexedDB ---------- */
+const DB = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('timecapsule', 1);
+      r.onupgradeneeded = () => {
+        const db = r.result;
+        db.createObjectStore('accounts', { keyPath: 'username' });
+        db.createObjectStore('entries', { keyPath: 'id' }).createIndex('uid', 'uid');
+        const m = db.createObjectStore('media', { keyPath: 'id' });
+        m.createIndex('entryId', 'entryId');
+        m.createIndex('uid', 'uid');
+      };
+      r.onsuccess = () => { DB.db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  tx(store, mode, fn) {
+    return new Promise((res, rej) => {
+      const t = DB.db.transaction(store, mode);
+      let out;
+      const q = fn(t.objectStore(store));
+      if (q) q.onsuccess = () => { out = q.result; };
+      t.oncomplete = () => res(out);
+      t.onerror = t.onabort = () => rej(t.error);
+    });
+  },
+  get: (s, k) => DB.tx(s, 'readonly', o => o.get(k)),
+  put: (s, v) => DB.tx(s, 'readwrite', o => o.put(v)),
+  del: (s, k) => DB.tx(s, 'readwrite', o => o.delete(k)),
+  byIndex: (s, i, k) => DB.tx(s, 'readonly', o => o.index(i).getAll(k)),
+};
+
+/* ---------- 비밀번호 해시 (PBKDF2, 불가하면 SHA-256 대체) ---------- */
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+function sha256hex(str) {
+  const msg = new TextEncoder().encode(str);
+  const K = [], H = []; let c = 0;
+  for (let p = 2; c < 64; p++) {
+    let prime = true;
+    for (let q = 2; q * q <= p; q++) if (p % q === 0) { prime = false; break; }
+    if (prime) { if (c < 8) H[c] = (Math.pow(p, .5) % 1) * 4294967296 | 0; K[c++] = (Math.pow(p, 1 / 3) % 1) * 4294967296 | 0; }
+  }
+  const l = msg.length, nw = (((l + 8) >> 6) + 1) * 16, W = new Array(nw).fill(0);
+  for (let i = 0; i < l; i++) W[i >> 2] |= msg[i] << (24 - 8 * (i % 4));
+  W[l >> 2] |= 0x80 << (24 - 8 * (l % 4));
+  W[nw - 1] = l * 8;
+  const rr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let j = 0; j < nw; j += 16) {
+    const w = W.slice(j, j + 16);
+    let [a, b, cc, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      if (i >= 16) {
+        const s0 = rr(w[i - 15], 7) ^ rr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        const s1 = rr(w[i - 2], 17) ^ rr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      const t1 = (h + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+      const t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & b) ^ (a & cc) ^ (b & cc))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = cc; cc = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + cc) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+}
+async function hashPw(pw, salt, scheme) {
+  if (scheme === 'pbkdf2') {
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+    return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 100000 }, key, 256));
+  }
+  return sha256hex(salt + '|' + pw);
+}
+const bestScheme = () => (window.crypto && crypto.subtle ? 'pbkdf2' : 'sha256');
+
+/* ---------- 계정 ---------- */
+let user = null; // {id, username}
+const normName = u => String(u || '').trim().toLowerCase();
+const validName = u => /^[a-z0-9가-힣_.-]{2,30}$/.test(u);
+
+async function signup(name, pw) {
+  name = normName(name);
+  if (!validName(name)) return { error: '아이디는 2~30자의 한글/영문/숫자/_ . - 만 쓸 수 있어요.' };
+  if (typeof pw !== 'string' || pw.length < 4 || pw.length > 128) return { error: '비밀번호는 4자 이상으로 정해 주세요.' };
+  if (await DB.get('accounts', name)) return { error: '이미 있는 아이디예요.' };
+  const salt = uuid(), scheme = bestScheme();
+  const acc = { username: name, id: uuid(), salt, scheme, hash: await hashPw(pw, salt, scheme), fails: 0, lockedUntil: 0, createdAt: Date.now() };
+  await DB.put('accounts', acc);
+  return { acc };
+}
+/** 비밀번호 확인 + 오답 5회째부터 15분 잠금(이후 2배씩, 최대 24시간) */
+async function checkPw(acc, pw) {
+  const t = Date.now();
+  if (acc.lockedUntil > t) return { throttled: Math.ceil((acc.lockedUntil - t) / 60000) };
+  const good = typeof pw === 'string' && (await hashPw(pw, acc.salt, acc.scheme)) === acc.hash;
+  if (good) { acc.fails = 0; acc.lockedUntil = 0; await DB.put('accounts', acc); return { ok: true }; }
+  acc.fails = (acc.fails || 0) + 1;
+  if (acc.fails >= 5) acc.lockedUntil = t + Math.min(15 * 60000 * 2 ** (acc.fails - 5), 864e5);
+  await DB.put('accounts', acc);
+  if (acc.lockedUntil > t) return { throttled: Math.ceil((acc.lockedUntil - t) / 60000) };
+  return { wrong: true, left: 5 - acc.fails };
+}
+const pwMsg = r => r.throttled ? `시도 횟수를 초과했어요. ${r.throttled}분 뒤에 다시 시도해 주세요.` : `비밀번호가 맞지 않아요. (남은 시도 ${r.left}회)`;
+const curAcc = () => DB.get('accounts', user.username);
+
+/* ---------- 글 저장소 ---------- */
+const getEntry = (y, m, d) => DB.get('entries', eid(user.id, y, m, d));
+const allEntries = () => DB.byIndex('entries', 'uid', user.id);
+async function mediaOf(entryId) { return DB.byIndex('media', 'entryId', entryId); }
+
+/* =====================================================================
+   화면 공통
+   ===================================================================== */
+const app = $('#app'), tabs = $('#tabs');
+let cleanups = [];
+const onLeave = fn => cleanups.push(fn);
+function runCleanups() { cleanups.forEach(f => { try { f(); } catch (e) {} }); cleanups = []; }
+
+function slotCard({ y, m, d, status, daysLeft, note, href }) {
+  const label = { future: '아직 쓸 수 없어요', empty: '쓰기 전', locked: '잠김', open: '열림' }[status];
+  const icon = { future: '⏳', empty: '✏️', locked: '🔒', open: '💌' }[status];
+  const sub = (note || `${m}월 ${d}일`) + (status === 'future' && daysLeft !== undefined ? ` · ${daysLeft}일 뒤부터 쓸 수 있어요` : '');
+  const right = (status === 'locked' || status === 'future') && daysLeft !== undefined ? `D-${daysLeft}` : label;
+  const inner = `<div><b>${y}</b><div class="muted">${esc(sub)}</div></div><div class="r"><span class="ic">${icon}</span>${right}</div>`;
+  return status === 'future'
+    ? `<div class="slot future">${inner}</div>`
+    : `<a class="slot ${status}" href="${href}">${inner}</a>`;
+}
+function daysLeftFor(status, e, y, m, d) {
+  if (status === 'future') return daysUntil(y, m, d);
+  if (status === 'locked' && e && e.unlockOn) return daysUntilStr(e.unlockOn);
+  return undefined;
+}
+const titleOf = (y, m, d) => `${y}년 ${m}월 ${d}일${isFree(y, m, d) ? ' · 자유 메모' : ''}`;
+
+/* =====================================================================
+   로그인 / 가입
+   ===================================================================== */
+function renderLogin() {
+  tabs.classList.add('hide');
+  app.classList.add('center');
+  let mode = 'login';
+  const draw = () => {
+    app.innerHTML = `
+      <div class="hero"><div class="big">💌</div><h1>타임캡슐 다이어리</h1><div class="muted">오늘의 나에게서, 1년 뒤의 나에게</div></div>
+      <form id="f" class="stack" autocomplete="on">
+        <div class="seg"><button type="button" data-m="login" class="${mode === 'login' ? 'on' : ''}">로그인</button><button type="button" data-m="signup" class="${mode === 'signup' ? 'on' : ''}">계정 만들기</button></div>
+        <input type="text" id="u" placeholder="아이디" autocomplete="username" autocapitalize="off">
+        <input type="password" id="p" placeholder="비밀번호" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}">
+        ${mode === 'signup' ? `<input type="password" id="p2" placeholder="비밀번호 확인" autocomplete="new-password">
+          <div class="muted">이 비밀번호는 잠긴 글을 날짜 전에 미리 열 때도 써요. 잊으면 되찾을 수 없으니 꼭 기억해 두세요.</div>` : ''}
+        <div class="err" id="e"></div>
+        <button class="btn primary block" id="go">${mode === 'login' ? '로그인' : '계정 만들고 시작하기'}</button>
+        <div class="muted" style="text-align:center">데이터는 이 기기의 브라우저에만 저장돼요.</div>
+      </form>`;
+    $$('.seg button').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
+    $('#f').onsubmit = async ev => {
+      ev.preventDefault();
+      const name = $('#u').value, pw = $('#p').value, err = $('#e');
+      err.textContent = '';
+      if (!normName(name) || !pw) return;
+      $('#go').disabled = true;
+      try {
+        if (mode === 'signup') {
+          if (pw !== $('#p2').value) { err.textContent = '두 비밀번호가 달라요.'; return; }
+          const r = await signup(name, pw);
+          if (r.error) { err.textContent = r.error; return; }
+          await startSession(r.acc);
+        } else {
+          const acc = await DB.get('accounts', normName(name));
+          if (!acc) { err.textContent = '아이디 또는 비밀번호가 맞지 않아요.'; return; }
+          const r = await checkPw(acc, pw);
+          if (!r.ok) { err.textContent = r.throttled ? pwMsg(r) : '아이디 또는 비밀번호가 맞지 않아요. (남은 시도 ' + r.left + '회)'; return; }
+          await startSession(acc);
+        }
+      } finally { const b = $('#go'); if (b) b.disabled = false; }
+    };
+  };
+  draw();
+}
+async function startSession(acc) {
+  user = { id: acc.id, username: acc.username };
+  localStorage.setItem('tc_session', acc.username);   // 한 번 로그인하면 계속 유지
+  location.hash = '#/';
+  route();
+}
+function logout() {
+  localStorage.removeItem('tc_session');
+  user = null; earlyOpen.clear();
+  location.hash = '#/login';
+  route();
+}
+
+/* =====================================================================
+   에디터 (홈 + 글 화면 공용): 텍스트 · 이모지 · 사진 · 음성
+   ===================================================================== */
+const EMOJI = {
+  '얼굴': '😀😃😄😁😆😅😂🤣😊😇🙂😉😍🥰😘😋😛😜🤪🤗🤔😐😴😎🥳😭😢😡🥺😱🤯😬🙄😌😏😮‍💨🤤',
+  '하트': '❤️🧡💛💚💙💜🖤🤍💖💗💕💞💘💝✨🌟⭐🔥🎉🎊💯',
+  '손': '👍👎👏🙌🙏💪👋✌️🤞👌🤝✍️',
+  '자연': '🌸🌼🌻🌹🌷🌳🍀🍁🌈☀️🌙☁️❄️🌊🐶🐱🐻🐰🦊🐥',
+  '음식': '🍎🍓🍰🍩🍕🍔🍜🍣☕🍺🎂🍙🍦🍫',
+  '활동': '⚽🏀🎮🎵🎧📚✈️🚗🏠💼💌📷🎁📝🎬🛌',
+};
+const segment = s => (window.Intl && Intl.Segmenter) ? [...new Intl.Segmenter('ko', { granularity: 'grapheme' }).segment(s)].map(x => x.segment) : Array.from(s);
+
+async function compressImage(file, maxSide = 1600, q = .8) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  if (bmp.close) bmp.close();
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('compress')), 'image/jpeg', q));
+}
+
+/**
+ * opts: { box, y, m, d, entry|null, title, onDone, onCancel? }
+ * 저장하면 entries 에 기록하고 쓰이지 않는 미디어는 정리한다.
+ */
+async function mountEditor(opts) {
+  const { box, y, m, d, entry } = opts;
+  const id = eid(user.id, y, m, d);
+  const urls = [];
+  const mk = blob => { const u = URL.createObjectURL(blob); urls.push(u); return u; };
+  onLeave(() => urls.forEach(u => URL.revokeObjectURL(u)));
+
+  let blocks = [];
+  const origMedia = new Set(), added = new Set();
+  if (entry) {
+    const recs = Object.fromEntries((await mediaOf(entry.id)).map(r => [r.id, r]));
+    for (const b of entry.blocks) {
+      if (b.type === 'text') blocks.push({ k: uuid(), type: 'text', text: b.text });
+      else if (recs[b.mediaId]) { origMedia.add(b.mediaId); blocks.push({ k: uuid(), type: b.type, mediaId: b.mediaId, url: mk(recs[b.mediaId].blob) }); }
+    }
+  }
+  if (!blocks.length) blocks = [{ k: uuid(), type: 'text', text: '' }];
+
+  let emojiOpen = false, emojiCat = Object.keys(EMOJI)[0], busy = '', err = '', focusK = blocks.find(b => b.type === 'text').k;
+  let rec = null; // 녹음 상태
+
+  const sync = () => $$('textarea[data-k]', box).forEach(t => { const b = blocks.find(x => x.k === t.dataset.k); if (b) b.text = t.value; });
+
+  function draw() {
+    const free = isFree(y, m, d), un = unlockOnOf(y, m, d);
+    box.innerHTML = `
+      <div class="stack">
+        <h1 style="font-size:1.25rem">${esc(opts.title)}</h1>
+        ${!free && un ? `<div class="muted">이 글은 ${un}에 열려요.</div>` : ''}
+        <div>${blocks.map(b => b.type === 'text'
+          ? `<textarea data-k="${b.k}" placeholder="오늘의 나에게서, 1년 뒤의 나에게…">${esc(b.text)}</textarea>`
+          : `<div class="media-wrap">${b.type === 'photo' ? `<img src="${b.url}" alt="첨부 사진">` : `<audio src="${b.url}" controls></audio>`}<button class="x" data-del="${b.k}">삭제</button></div>`).join('')}</div>
+        <div class="row wrap">
+          <button class="btn small" id="bEmoji">😊 이모지</button>
+          <button class="btn small" id="bPhoto">📷 사진</button>
+          <button class="btn small ${rec ? 'rec' : ''}" id="bRec">${rec ? '⏹ 녹음 중 ' + rec.sec + 's' : '🎙 녹음'}</button>
+          <input type="file" id="file" accept="image/*" multiple hidden>
+        </div>
+        ${emojiOpen ? `<div class="emoji"><div class="cats">${Object.keys(EMOJI).map(c => `<button data-cat="${c}" class="${c === emojiCat ? 'on' : ''}">${c}</button>`).join('')}</div>
+          <div class="grid">${segment(EMOJI[emojiCat]).map(e => `<button data-emo="${e}">${e}</button>`).join('')}</div></div>` : ''}
+        ${busy ? `<div class="muted">${esc(busy)}</div>` : ''}
+        ${err ? `<div class="err">${esc(err)}</div>` : ''}
+        <div class="row">
+          ${opts.onCancel ? '<button class="btn grow" id="bCancel">취소</button>' : ''}
+          <button class="btn primary grow" id="bSave" ${busy ? 'disabled' : ''}>저장</button>
+        </div>
+      </div>`;
+    $$('textarea[data-k]', box).forEach(t => { t.onfocus = () => { focusK = t.dataset.k; }; });
+    $$('[data-del]', box).forEach(b => b.onclick = () => { sync(); blocks = blocks.filter(x => x.k !== b.dataset.del); if (!blocks.some(x => x.type === 'text')) blocks.push({ k: uuid(), type: 'text', text: '' }); draw(); });
+    $('#bEmoji', box).onclick = () => { sync(); emojiOpen = !emojiOpen; draw(); };
+    $$('[data-cat]', box).forEach(b => b.onclick = () => { sync(); emojiCat = b.dataset.cat; draw(); });
+    $$('[data-emo]', box).forEach(b => b.onclick = () => {
+      sync();
+      const t = blocks.find(x => x.k === focusK && x.type === 'text') || [...blocks].reverse().find(x => x.type === 'text');
+      const ta = $(`textarea[data-k="${t.k}"]`, box);
+      const pos = ta && ta.selectionStart != null && document.activeElement === ta ? ta.selectionStart : t.text.length;
+      t.text = t.text.slice(0, pos) + b.dataset.emo + t.text.slice(pos);
+      draw();
+      const na = $(`textarea[data-k="${t.k}"]`, box); if (na) { na.focus(); na.selectionStart = na.selectionEnd = pos + b.dataset.emo.length; }
+    });
+    $('#bPhoto', box).onclick = () => $('#file', box).click();
+    $('#file', box).onchange = async ev => {
+      sync();
+      for (const f of [...ev.target.files]) {
+        try {
+          busy = '사진 올리는 중…'; err = ''; draw();
+          const blob = await compressImage(f);
+          if (await mediaCount() >= 20) throw new Error('첨부는 최대 20개예요.');
+          const rid = uuid();
+          await DB.put('media', { id: rid, uid: user.id, entryId: id, kind: 'photo', blob, mime: 'image/jpeg' });
+          added.add(rid);
+          blocks.push({ k: uuid(), type: 'photo', mediaId: rid, url: mk(blob) }, { k: uuid(), type: 'text', text: '' });
+        } catch (e) { err = e.message && e.message.startsWith('첨부') ? e.message : '사진을 올리지 못했어요.'; }
+      }
+      busy = ''; draw();
+    };
+    $('#bRec', box).onclick = () => (rec ? stopRec() : startRec());
+    const cb = $('#bCancel', box); if (cb) cb.onclick = async () => { await cleanupAdded(); opts.onCancel(); };
+    $('#bSave', box).onclick = save;
+  }
+  async function mediaCount() { return (await mediaOf(id)).length; }
+  async function cleanupAdded(keep = new Set()) { for (const rid of added) if (!keep.has(rid)) await DB.del('media', rid); }
+
+  async function startRec() {
+    sync(); err = '';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') { err = '이 브라우저는 녹음을 지원하지 않아요.'; return draw(); }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported(t));
+      const mr = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined);
+      const chunks = [], t0 = Date.now();
+      rec = { mr, sec: 0, timer: null };
+      mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+      mr.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        clearInterval(rec && rec.timer); rec = null;
+        const type = (mr.mimeType || mime || 'audio/webm').split(';')[0];
+        const blob = new Blob(chunks, { type });
+        if (blob.size) {
+          const rid = uuid();
+          await DB.put('media', { id: rid, uid: user.id, entryId: id, kind: 'audio', blob, mime: type, dur: Math.max(1, Math.round((Date.now() - t0) / 1000)) });
+          added.add(rid);
+          blocks.push({ k: uuid(), type: 'audio', mediaId: rid, url: mk(blob) }, { k: uuid(), type: 'text', text: '' });
+        }
+        draw();
+      };
+      rec.timer = setInterval(() => { rec.sec = Math.round((Date.now() - t0) / 1000); const b = $('#bRec', box); if (b) b.textContent = `⏹ 녹음 중 ${rec.sec}s`; if (rec.sec >= 180) stopRec(); }, 500);
+      mr.start(); draw();
+    } catch (e) { rec = null; err = '마이크 권한이 필요해요.'; draw(); }
+  }
+  function stopRec() { if (rec && rec.mr.state !== 'inactive') rec.mr.stop(); }
+  onLeave(() => { if (rec) { try { rec.mr.stream.getTracks().forEach(t => t.stop()); } catch (e) {} clearInterval(rec.timer); } });
+
+  async function save() {
+    sync();
+    const keepBlocks = blocks.filter(b => b.type !== 'text' || b.text.trim() !== '');
+    if (!keepBlocks.length) { err = '내용을 입력해 주세요.'; return draw(); }
+    busy = '저장 중…'; draw();
+    try {
+      const used = new Set(keepBlocks.filter(b => b.type !== 'text').map(b => b.mediaId));
+      for (const r of await mediaOf(id)) if (!used.has(r.id)) await DB.del('media', r.id);  // 빠진 첨부 정리
+      const free = isFree(y, m, d), t = Date.now();
+      await DB.put('entries', {
+        id, uid: user.id, y, m, d, isFree: free, unlockOn: unlockOnOf(y, m, d),
+        blocks: keepBlocks.map(b => b.type === 'text' ? { type: 'text', text: b.text } : { type: b.type, mediaId: b.mediaId }),
+        createdAt: entry ? entry.createdAt : t, updatedAt: t,
+      });
+      busy = '';
+      opts.onDone();
+    } catch (e) { busy = ''; err = '저장하지 못했어요. 저장 공간을 확인해 주세요.'; draw(); }
+  }
+  draw();
+}
+
+/* =====================================================================
+   글 화면 (보기 / 잠김 / 쓰기 / 수정)
+   ===================================================================== */
+async function renderEntry(y, m, d) {
+  if (!validSlot(y, m, d)) { location.hash = '#/'; return; }
+  runCleanups();
+  const e = await getEntry(y, m, d);
+  app.innerHTML = `<a class="back" href="#/day/${m}/${d}">← ${m}월 ${d}일</a><div id="box"></div>`;
+  const box = $('#box');
+  const again = () => renderEntry(y, m, d);
+
+  // 아직 오지 않은 날
+  if (isFuture(y, m, d)) {
+    box.innerHTML = `<div class="card lockbox"><div class="big">⏳</div><h1>${titleOf(y, m, d)}</h1><p class="muted">아직 쓸 수 없는 날이에요. <b>D-${daysUntil(y, m, d)}</b></p></div>`;
+    return;
+  }
+  // 아직 안 쓴 칸
+  if (!e) return mountEditor({ box, y, m, d, entry: null, title: titleOf(y, m, d), onDone: again });
+
+  const st = lockState(e);
+  if (st === 'locked') {
+    box.innerHTML = `<div class="card lockbox stack"><div class="big">🔒</div><h1>${titleOf(y, m, d)}</h1>
+      <div class="muted">${e.unlockOn}에 열려요 · <b>D-${daysUntilStr(e.unlockOn)}</b></div>
+      <div id="u"><button class="btn block" id="bOpen">비밀번호로 열기</button></div></div>`;
+    $('#bOpen').onclick = () => {
+      $('#u').innerHTML = `<form id="f" class="stack" style="text-align:left"><input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password">
+        <div class="muted">계정을 만들 때 정한 비밀번호를 입력해 주세요. 한 번 볼 수 있고, 이 화면을 나가면 다시 잠겨요.</div>
+        <div class="err" id="e"></div><button class="btn primary block">열기</button></form>`;
+      $('#pw').focus();
+      $('#f').onsubmit = async ev => {
+        ev.preventDefault();
+        const r = await checkPw(await curAcc(), $('#pw').value);
+        if (r.ok) { earlyOpen.add(e.id); again(); } else $('#e').textContent = pwMsg(r);
+      };
+    };
+    return;
+  }
+
+  // 열린 글 보기
+  const early = st === 'early';
+  const recs = Object.fromEntries((await mediaOf(e.id)).map(r => [r.id, r]));
+  const urls = [];
+  onLeave(() => urls.forEach(u => URL.revokeObjectURL(u)));
+  const mediaHtml = b => { const r = recs[b.mediaId]; if (!r) return ''; const u = URL.createObjectURL(r.blob); urls.push(u); return b.type === 'photo' ? `<div class="media-wrap"><img src="${u}" alt="첨부 사진"></div>` : `<div class="media-wrap"><audio src="${u}" controls></audio></div>`; };
+  box.innerHTML = `<article>
+    <div class="row"><h1 class="grow" style="font-size:1.25rem">${titleOf(y, m, d)}</h1><button class="btn small" id="bEdit">수정</button></div>
+    ${early ? `<div class="banner"><span>🔓 비밀번호로 한 번 열어 본 글이에요.<br><span class="muted">이 화면을 나가면 다시 잠겨요</span></span><button class="btn primary small" id="bRelock">🔒 다시 잠그기</button></div>` : ''}
+    ${e.blocks.map(b => b.type === 'text' ? `<p class="body-text">${esc(b.text)}</p>` : mediaHtml(b)).join('') || '<p class="muted">비어 있는 글이에요.</p>'}
+  </article>`;
+  $('#bEdit').onclick = () => { box.innerHTML = ''; mountEditor({ box, y, m, d, entry: e, title: titleOf(y, m, d), onDone: again, onCancel: again }); };
+  const rl = $('#bRelock'); if (rl) rl.onclick = () => { earlyOpen.delete(e.id); again(); };
+}
+
+/* =====================================================================
+   홈 / 달력 / 날짜
+   ===================================================================== */
+const YEARS = Array.from({ length: MAX_Y - MIN_Y + 1 }, (_, i) => MIN_Y + i);
+
+async function renderHome() {
+  runCleanups();
+  tabs.classList.remove('hide'); app.classList.remove('center');
+  const [ty, tm, td] = todayParts();
+  const ents = await allEntries();
+  const by = new Map(ents.map(e => [`${e.y}-${e.m}-${e.d}`, e]));
+  const arrived = ents.filter(e => e.unlockOn === todayStr());
+  const mine = by.get(`${ty}-${tm}-${td}`);
+  const canWrite = validSlot(ty, tm, td) && !mine;
+
+  app.innerHTML = `<div class="muted">오늘</div><h1 style="font-size:1.9rem">${tm}월 ${td}일</h1>
+    ${arrived.length ? `<div class="card" style="background:rgba(201,162,75,.12);border-color:rgba(201,162,75,.5)"><b>💌 작년 오늘의 당신이 편지를 남겼어요</b>
+      <div class="row wrap" style="margin-top:8px">${arrived.map(e => `<a class="btn primary small" href="#/entry/${e.y}/${e.m}/${e.d}" style="text-decoration:none">${e.y}년 ${e.m}/${e.d} 글 열기</a>`).join('')}</div></div>` : ''}
+    <div id="writer">${!canWrite && mine ? `<a class="card" style="display:block;text-align:center;text-decoration:none;color:inherit" href="#/entry/${ty}/${tm}/${td}"><b>✅ 오늘 글을 남겼어요</b><div class="muted">${mine.unlockOn ? mine.unlockOn + '에 열려요' : '자유 메모 · 눌러서 열기'}</div></a>` : ''}</div>
+    <h2>오늘의 3칸</h2>
+    ${YEARS.map(y => { const e = by.get(`${y}-${tm}-${td}`); const st = slotStatus(e, y, tm, td); return slotCard({ y, m: tm, d: td, status: st, daysLeft: daysLeftFor(st, e, y, tm, td), note: isFree(y, tm, td) ? '자유 메모' : undefined, href: `#/entry/${y}/${tm}/${td}` }); }).join('')}
+    <p class="muted" style="text-align:center">오늘 쓴 글은 내년 ${tm}월 ${td}일에 열려요.</p>`;
+  if (canWrite) {
+    const box = $('#writer'); box.className = 'card';
+    mountEditor({ box, y: ty, m: tm, d: td, entry: null, title: titleOf(ty, tm, td), onDone: renderHome });
+  }
+}
+
+async function renderCalendar() {
+  runCleanups();
+  tabs.classList.remove('hide'); app.classList.remove('center');
+  const ents = await allEntries();
+  const by = new Map(ents.map(e => [`${e.y}-${e.m}-${e.d}`, e]));
+  const dimM = m => m === 2 ? 29 : [4, 6, 9, 11].includes(m) ? 30 : 31;   // 2월은 항상 29칸
+  app.innerHTML = `<h1>달력</h1>
+    <div class="legend"><span><i style="background:rgba(43,51,80,.25)"></i>쓰기 전</span><span><i style="background:var(--gold)"></i>잠김</span><span><i style="background:#10b981"></i>열림</span><span>점 3개 = ${YEARS.join(' / ')}</span></div>
+    ${Array.from({ length: 12 }, (_, i) => i + 1).map(m => `<div class="card"><b>${m}월</b><div class="cal" style="margin-top:8px">
+      ${Array.from({ length: dimM(m) }, (_, i) => i + 1).map(d => `<a href="#/day/${m}/${d}">${d}<span class="dots">${YEARS.map(y => `<i class="${({ future: 'future', empty: '', locked: 'locked', open: 'open' })[slotStatus(by.get(`${y}-${m}-${d}`), y, m, d)]}"></i>`).join('')}</span></a>`).join('')}
+    </div></div>`).join('')}`;
+}
+
+async function renderDay(m, d) {
+  runCleanups();
+  if (!validSlot(2028, m, d)) { location.hash = '#/calendar'; return; }
+  tabs.classList.remove('hide'); app.classList.remove('center');
+  const ents = await allEntries();
+  const by = new Map(ents.map(e => [`${e.y}-${e.m}-${e.d}`, e]));
+  const leap = m === 3 && d === 1 ? by.get('2028-2-29') : null;   // 2028-02-29 글은 2029-03-01 에 함께 열린다
+  app.innerHTML = `<a class="back" href="#/calendar">← 달력</a><h1>${m}월 ${d}일</h1>
+    ${YEARS.map(y => { const e = by.get(`${y}-${m}-${d}`); const st = slotStatus(e, y, m, d); return slotCard({ y, m, d, status: st, daysLeft: daysLeftFor(st, e, y, m, d), note: isFree(y, m, d) ? '자유 메모 (잠금 없음)' : undefined, href: `#/entry/${y}/${m}/${d}` }); }).join('')}
+    ${leap ? `<h2>어제 못 만난 2/29의 글</h2>${(() => { const st = slotStatus(leap, 2028, 2, 29); return slotCard({ y: 2028, m: 2, d: 29, status: st, daysLeft: daysLeftFor(st, leap, 2028, 2, 29), note: '2월 29일 · 2029-03-01에 열려요', href: '#/entry/2028/2/29' }); })()}` : ''}`;
+}
+
+/* =====================================================================
+   설정
+   ===================================================================== */
+async function renderSettings() {
+  runCleanups();
+  tabs.classList.remove('hide'); app.classList.remove('center');
+  const [ry, rm, rd] = realParts();
+  const curYear = nowDate().getFullYear();
+  app.innerHTML = `<h1>설정</h1><div class="muted" style="margin-bottom:12px">${esc(user.username)}</div>
+    <div class="card dashed stack"><b>📅 이번 연도 설정</b>
+      <div class="muted">연도를 고르면 홈의 D-day와 글이 열리는 시점이 그 해(${rm}월 ${rd}일) 기준으로 바뀌어요. 1년 뒤에 글이 열리는 모습을 미리 볼 수 있어요. 지난 해로는 되돌릴 수 없어요.</div>
+      <div class="yrs">${YEARS.map(y => `<button class="btn ${y === curYear ? 'on' : ''}" data-y="${y}" ${y < ry ? 'disabled' : ''}>${y}년</button>`).join('')}</div>
+      <div class="muted">지금 설정: ${curYear}년 ${rm}월 ${rd}일${clockDays ? ` (실제 오늘보다 +${clockDays}일)` : ' (실제 오늘)'}</div></div>
+    <form class="card stack" id="fPw"><b>비밀번호 변경</b>
+      <input type="password" id="cur" placeholder="현재 비밀번호" autocomplete="current-password"><input type="password" id="nxt" placeholder="새 비밀번호" autocomplete="new-password">
+      <div id="mPw"></div><button class="btn primary block">변경</button></form>
+    <div class="card stack"><b>데이터 내보내기 (JSON)</b>
+      <label class="row" style="font-size:.9rem"><input type="checkbox" id="inc"> 잠긴 글도 포함 (비밀번호 필요)</label>
+      <input type="password" id="expPw" placeholder="비밀번호" style="display:none"><div id="mEx"></div>
+      <button class="btn block" id="bEx">내려받기</button></div>
+    <div class="card stack"><b style="color:#b91c1c">계정 삭제</b><div id="delBox"><button class="btn block" id="bDel">계정과 모든 글 삭제…</button></div></div>
+    <button class="btn block" id="bOut">로그아웃</button>`;
+
+  $$('[data-y]').forEach(b => b.onclick = () => {
+    const y = +b.dataset.y;
+    clockDays = Math.max(0, Math.round((Date.UTC(y, rm - 1, rd) - Date.UTC(ry, rm - 1, rd)) / 864e5));
+    localStorage.setItem('tc_clock', String(clockDays));
+    earlyOpen.clear();                    // 시계를 옮기면 비밀번호로 열어 둔 글도 다시 잠근다
+    renderSettings();
+  });
+  $('#fPw').onsubmit = async ev => {
+    ev.preventDefault();
+    const acc = await curAcc(), nxt = $('#nxt').value, msg = $('#mPw');
+    if (nxt.length < 4) { msg.className = 'err'; msg.textContent = '4자 이상으로 정해 주세요.'; return; }
+    const r = await checkPw(acc, $('#cur').value);
+    if (!r.ok) { msg.className = 'err'; msg.textContent = r.throttled ? pwMsg(r) : `현재 비밀번호가 맞지 않아요. (남은 ${r.left}회)`; return; }
+    acc.salt = uuid(); acc.scheme = bestScheme(); acc.hash = await hashPw(nxt, acc.salt, acc.scheme);
+    await DB.put('accounts', acc);
+    msg.className = 'ok'; msg.textContent = '비밀번호를 바꿨어요.'; $('#cur').value = $('#nxt').value = '';
+  };
+  $('#inc').onchange = ev => { $('#expPw').style.display = ev.target.checked ? '' : 'none'; };
+  $('#bEx').onclick = async () => {
+    const msg = $('#mEx'); msg.className = 'err'; msg.textContent = '';
+    const incl = $('#inc').checked;
+    if (incl) { const r = await checkPw(await curAcc(), $('#expPw').value); if (!r.ok) { msg.textContent = r.throttled ? pwMsg(r) : '비밀번호가 맞지 않아요.'; return; } }
+    const toDataUrl = blob => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(blob); });
+    const out = [];
+    for (const e of await allEntries()) {
+      if (!incl && lockState(e) === 'locked') { out.push({ date: fmt(e.y, e.m, e.d), unlockOn: e.unlockOn, exported: false }); continue; }
+      const media = {};
+      for (const r of await mediaOf(e.id)) media[r.id] = { kind: r.kind, mime: r.mime, data: await toDataUrl(r.blob) };
+      out.push({ date: fmt(e.y, e.m, e.d), unlockOn: e.unlockOn, isFreeNote: e.isFree, blocks: e.blocks, media, exported: true });
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'timecapsule', user: user.username, exportedAt: new Date().toISOString(), entries: out }, null, 1)], { type: 'application/json' }));
+    a.download = `timecapsule-${todayStr()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    msg.className = 'ok'; msg.textContent = '내려받았어요.';
+  };
+  $('#bDel').onclick = () => {
+    $('#delBox').innerHTML = `<div class="stack"><div class="muted">모든 글·사진·음성이 영구 삭제돼요. 되돌릴 수 없어요.</div><input type="password" id="dpw" placeholder="비밀번호"><div class="err" id="mDel"></div><button class="btn danger block" id="bDel2">영구 삭제</button></div>`;
+    $('#bDel2').onclick = async () => {
+      const r = await checkPw(await curAcc(), $('#dpw').value);
+      if (!r.ok) { $('#mDel').textContent = r.throttled ? pwMsg(r) : '비밀번호가 맞지 않아요.'; return; }
+      for (const e of await allEntries()) await DB.del('entries', e.id);
+      for (const r2 of await DB.byIndex('media', 'uid', user.id)) await DB.del('media', r2.id);
+      await DB.del('accounts', user.username);
+      logout();
+    };
+  };
+  $('#bOut').onclick = logout;
+}
+
+/* =====================================================================
+   라우터 + 시작
+   ===================================================================== */
+async function route() {
+  runCleanups();
+  const hash = location.hash.slice(1) || '/';
+  if (!user) { if (hash !== '/login') history.replaceState(null, '', '#/login'); return renderLogin(); }
+  if (hash === '/login') { location.hash = '#/'; return; }
+  tabs.classList.remove('hide'); app.classList.remove('center');
+  const p = hash.split('/').filter(Boolean);
+  if (!(p[0] === 'entry')) earlyOpen.clear();                  // 글 화면을 벗어나면 다시 잠긴다
+  else { const keep = eid(user.id, +p[1], +p[2], +p[3]); [...earlyOpen].forEach(k => k !== keep && earlyOpen.delete(k)); }
+  try {
+    if (p[0] === 'calendar') await renderCalendar();
+    else if (p[0] === 'settings') await renderSettings();
+    else if (p[0] === 'day') await renderDay(+p[1], +p[2]);
+    else if (p[0] === 'entry') await renderEntry(+p[1], +p[2], +p[3]);
+    else await renderHome();
+  } catch (err) {
+    app.innerHTML = `<div class="card"><b>문제가 생겼어요</b><div class="muted">${esc(err && err.message || err)}</div><button class="btn block" onclick="location.reload()">새로고침</button></div>`;
+  }
+  window.scrollTo(0, 0);
+}
+/* 비밀번호 칸마다 👁 보기/숨기기 버튼 자동 추가 */
+function addEyes() {
+  $$('input[type=password]').forEach(inp => {
+    if (inp.parentElement.classList.contains('pw')) return;
+    const w = document.createElement('div'); w.className = 'pw';
+    inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'eye'; b.textContent = '👁️'; b.setAttribute('aria-label', '비밀번호 보기');
+    b.onclick = () => { const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.textContent = show ? '🙈' : '👁️'; };
+    w.appendChild(b);
+  });
+}
+new MutationObserver(addEyes).observe(app, { childList: true, subtree: true });
+window.addEventListener('hashchange', route);
+window.addEventListener('pagehide', () => earlyOpen.clear());
+
+(async function init() {
+  try {
+    if (!window.indexedDB) throw new Error('이 브라우저는 저장 기능(IndexedDB)을 지원하지 않아요.');
+    await DB.open();
+    const name = localStorage.getItem('tc_session');
+    if (name) { const acc = await DB.get('accounts', name); if (acc) user = { id: acc.id, username: acc.username }; }
+    // 저장하지 않고 나간 글에 남은 첨부(고아 미디어) 정리
+    if (user) for (const r of await DB.byIndex('media', 'uid', user.id)) if (!(await DB.get('entries', r.entryId))) await DB.del('media', r.id);
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});  // 브라우저가 임의로 지우지 않도록 요청
+    await route();
+  } catch (err) {
+    app.innerHTML = `<div class="card"><b>시작하지 못했어요</b><div class="muted">${esc(err.message || err)}</div></div>`;
+  }
+})();
+
+// 테스트/디버그용
+window.__tc = { lockState, unlockOnOf, daysUntil, isFree, validSlot, setClock: n => { clockDays = n; localStorage.setItem('tc_clock', String(n)); } };
+})();
+</script>
+</body>
+</html>
