@@ -85,6 +85,8 @@ a.slot,div.slot{display:flex;justify-content:space-between;align-items:center;bo
 .yrs .btn.on{background:var(--night);color:#fff}
 .back{font-size:.85rem;color:rgba(43,51,80,.6);text-decoration:none;display:inline-block;margin-bottom:6px}
 .dashed{border-style:dashed}
+#printArea{display:none}
+@media print{body{background:#fff}#app,#tabs{display:none!important}#printArea{display:block}#printArea .pe{page-break-inside:avoid;margin-bottom:22px}#printArea img{max-width:100%;max-height:420px;border-radius:8px;margin:6px 0;display:block}}
 .pw{position:relative}
 .pw input{padding-right:48px}
 .pw .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:1.25rem;padding:6px 8px;cursor:pointer;line-height:1}
@@ -92,6 +94,7 @@ a.slot,div.slot{display:flex;justify-content:space-between;align-items:center;bo
 </head>
 <body>
 <div id="app"></div>
+<div id="printArea"></div>
 <nav id="tabs" class="hide"><div>
   <a href="#/"><span>🏠</span>오늘</a>
   <a href="#/calendar"><span>🗓️</span>달력</a>
@@ -397,7 +400,8 @@ async function mountEditor(opts) {
       else if (recs[b.mediaId]) { origMedia.add(b.mediaId); blocks.push({ k: uuid(), type: b.type, mediaId: b.mediaId, url: mk(recs[b.mediaId].blob) }); }
     }
   }
-  if (!blocks.length) blocks = [{ k: uuid(), type: 'text', text: '' }];
+  // 글 칸은 항상 하나: 예전에 여러 칸으로 저장된 글은 하나로 합치고, 사진/음성은 그 아래에 둔다
+  { const txt = blocks.filter(b => b.type === 'text').map(b => b.text).filter(Boolean).join('\n\n'); blocks = [{ k: uuid(), type: 'text', text: txt }, ...blocks.filter(b => b.type !== 'text')]; }
 
   let emojiOpen = false, emojiCat = Object.keys(EMOJI)[0], busy = '', err = '', focusK = blocks.find(b => b.type === 'text').k;
   let rec = null; // 녹음 상태
@@ -429,7 +433,7 @@ async function mountEditor(opts) {
         </div>
       </div>`;
     $$('textarea[data-k]', box).forEach(t => { t.onfocus = () => { focusK = t.dataset.k; }; });
-    $$('[data-del]', box).forEach(b => b.onclick = () => { sync(); blocks = blocks.filter(x => x.k !== b.dataset.del); if (!blocks.some(x => x.type === 'text')) blocks.push({ k: uuid(), type: 'text', text: '' }); draw(); });
+    $$('[data-del]', box).forEach(b => b.onclick = () => { sync(); blocks = blocks.filter(x => x.k !== b.dataset.del); draw(); });
     $('#bEmoji', box).onclick = () => { sync(); emojiOpen = !emojiOpen; draw(); };
     $$('[data-cat]', box).forEach(b => b.onclick = () => { sync(); emojiCat = b.dataset.cat; draw(); });
     $$('[data-emo]', box).forEach(b => b.onclick = () => {
@@ -452,7 +456,7 @@ async function mountEditor(opts) {
           const rid = uuid();
           await DB.put('media', { id: rid, uid: user.id, entryId: id, kind: 'photo', blob, mime: 'image/jpeg' });
           added.add(rid);
-          blocks.push({ k: uuid(), type: 'photo', mediaId: rid, url: mk(blob) }, { k: uuid(), type: 'text', text: '' });
+          blocks.push({ k: uuid(), type: 'photo', mediaId: rid, url: mk(blob) });
         } catch (e) { err = e.message && e.message.startsWith('첨부') ? e.message : '사진을 올리지 못했어요.'; }
       }
       busy = ''; draw();
@@ -483,7 +487,7 @@ async function mountEditor(opts) {
           const rid = uuid();
           await DB.put('media', { id: rid, uid: user.id, entryId: id, kind: 'audio', blob, mime: type, dur: Math.max(1, Math.round((Date.now() - t0) / 1000)) });
           added.add(rid);
-          blocks.push({ k: uuid(), type: 'audio', mediaId: rid, url: mk(blob) }, { k: uuid(), type: 'text', text: '' });
+          blocks.push({ k: uuid(), type: 'audio', mediaId: rid, url: mk(blob) });
         }
         draw();
       };
@@ -637,10 +641,11 @@ async function renderSettings() {
     <form class="card stack" id="fPw"><b>비밀번호 변경</b>
       <input type="password" id="cur" placeholder="현재 비밀번호" autocomplete="current-password"><input type="password" id="nxt" placeholder="새 비밀번호" autocomplete="new-password">
       <div id="mPw"></div><button class="btn primary block">변경</button></form>
-    <div class="card stack"><b>데이터 내보내기 (JSON)</b>
+    <div class="card stack"><b>데이터 내보내기</b>
       <label class="row" style="font-size:.9rem"><input type="checkbox" id="inc"> 잠긴 글도 포함 (비밀번호 필요)</label>
       <input type="password" id="expPw" placeholder="비밀번호" style="display:none"><div id="mEx"></div>
-      <button class="btn block" id="bEx">내려받기</button></div>
+      <button class="btn block" id="bEx">JSON으로 내려받기</button>
+      <button class="btn primary block" id="bPdf">📄 PDF로 내보내기</button></div>
     <div class="card stack"><b style="color:#b91c1c">계정 삭제</b><div id="delBox"><button class="btn block" id="bDel">계정과 모든 글 삭제…</button></div></div>
     <button class="btn block" id="bOut">로그아웃</button>`;
 
@@ -678,6 +683,34 @@ async function renderSettings() {
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'timecapsule', user: user.username, exportedAt: new Date().toISOString(), entries: out }, null, 1)], { type: 'application/json' }));
     a.download = `timecapsule-${todayStr()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     msg.className = 'ok'; msg.textContent = '내려받았어요.';
+  };
+  $('#bPdf').onclick = async () => {
+    const msg = $('#mEx'); msg.className = 'err'; msg.textContent = '';
+    const incl = $('#inc').checked;
+    if (incl) { const r = await checkPw(await curAcc(), $('#expPw').value); if (!r.ok) { msg.textContent = r.throttled ? pwMsg(r) : '비밀번호가 맞지 않아요.'; return; } }
+    msg.className = 'muted'; msg.textContent = 'PDF 만드는 중…';
+    const toUrl = blob => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(blob); });
+    const list = (await allEntries()).sort((a, b) => fmt(a.y, a.m, a.d).localeCompare(fmt(b.y, b.m, b.d)));
+    let html = '<h1 style="font-size:20pt">타임캡슐 다이어리</h1><div style="color:#666;margin-bottom:18px">' + esc(user.username) + ' · ' + todayStr() + '</div>', n = 0;
+    for (const e of list) {
+      if (lockState(e) === 'locked' && !incl) continue;
+      n++;
+      const recs = Object.fromEntries((await mediaOf(e.id)).map(r => [r.id, r]));
+      html += '<div class="pe"><h2 style="font-size:13pt;margin:0 0 6px;color:#2b3350">' + titleOf(e.y, e.m, e.d) + (e.unlockOn ? ' <span style="font-weight:400;color:#888;font-size:10pt">(열림: ' + e.unlockOn + ')</span>' : '') + '</h2>';
+      for (const b of e.blocks) {
+        if (b.type === 'text') html += '<p style="white-space:pre-wrap;line-height:1.7;margin:4px 0">' + esc(b.text) + '</p>';
+        else if (b.type === 'photo' && recs[b.mediaId]) html += '<img src="' + await toUrl(recs[b.mediaId].blob) + '">';
+        else if (b.type === 'audio') html += '<p style="color:#888">🎙 음성 녹음 (PDF에는 소리가 담기지 않아요)</p>';
+      }
+      html += '</div>';
+    }
+    if (!n) { msg.className = 'err'; msg.textContent = incl ? '내보낼 글이 없어요.' : '지금 열려 있는 글이 없어요. (잠긴 글을 포함하려면 체크하고 비밀번호를 입력하세요)'; return; }
+    const pa = $('#printArea'); pa.innerHTML = html;
+    await Promise.all([...pa.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(() => {}) : 0));
+    msg.className = 'ok'; msg.textContent = '인쇄 창에서 대상을 "PDF로 저장"으로 고르세요.';
+    const done = () => { pa.innerHTML = ''; window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    window.print();
   };
   $('#bDel').onclick = () => {
     $('#delBox').innerHTML = `<div class="stack"><div class="muted">모든 글·사진·음성이 영구 삭제돼요. 되돌릴 수 없어요.</div><input type="password" id="dpw" placeholder="비밀번호"><div class="err" id="mDel"></div><button class="btn danger block" id="bDel2">영구 삭제</button></div>`;
